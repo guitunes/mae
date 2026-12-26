@@ -165,8 +165,21 @@ const dpr=()=>Math.min(devicePixelRatio||1,2);
 const vivo=(el,fn)=>{let on=0,id=0;const f=t=>{id=0;fn(t);if(on)id=requestAnimationFrame(f)};const io=new IntersectionObserver(e=>{on=e[e.length-1].isIntersecting;if(on&&!id)id=requestAnimationFrame(f)});io.observe(el)};
 
 /* 1. Água sobre a folha */
-{const cv=$('agua'),gl=cv.getContext('webgl',{alpha:false,antialias:false});
-const plano=()=>{cv.hidden=true;const i=new Image();i.src=IMG.agua;i.alt='';$('mar').prepend(i)};
+{const cv=$('agua'),gl=(()=>{try{return cv.getContext('webgl',{alpha:false,antialias:false})}catch(e){return null}})();
+let velho=cv,feito=0;
+// sem WebGL: a mesma água, calculada em canvas 2D
+const plano=()=>{if(feito)return;feito=1;const c=document.createElement('canvas'),x=c.getContext('2d',{alpha:false});c.setAttribute('role','img');c.setAttribute('aria-label',velho.getAttribute('aria-label'));velho.replaceWith(c);const I=new Image();let W=0,H=0,G,K,a,b,base,sai,dst,ux=0,uy=0,pro=0;
+const mede=()=>{const w=c.clientWidth,h=c.clientHeight;if(!w||!I.complete||!I.naturalWidth)return;const s=Math.min(1,Math.sqrt(300000/(w*h)));W=w*s|0;H=h*s|0;c.width=W;c.height=H;const l=w>800,pw=(l?Math.min(w*.46,h*.74):w*.97)*s,ph=pw*1.278,g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3045a8');g.addColorStop(1,'#0f175c');x.fillStyle=g;x.fillRect(0,0,W,H);
+x.save();x.translate(l?W*.735:W*.5,l?H*.53:pw*.639+H*.045);x.rotate(l?.055:-.035);x.shadowColor='#060b3acc';x.shadowBlur=30*s;x.shadowOffsetX=14*s;x.shadowOffsetY=24*s;x.drawImage(I,-pw/2,-ph/2,pw,ph);x.restore();
+const f=x.createLinearGradient(0,H*(l?.75:.46),0,H*(l?1.15:.74));f.addColorStop(0,'#0e165900');f.addColorStop(1,l?'#0e1659cc':'#0e1659ee');x.fillStyle=f;x.fillRect(0,0,W,H);
+base=x.getImageData(0,0,W,H);sai=x.createImageData(W,H);dst=new Uint8ClampedArray(sai.data.buffer);G=(W>>1)+1;K=(H>>1)+1;a=new Float32Array(G*K);b=new Float32Array(G*K)};
+const gota=(X,Y,f,r)=>{if(!a)return;X*=G;Y*=K;for(let j=Math.max(1,Y-r*2|0);j<Math.min(K-1,Y+r*2);j++)for(let i=Math.max(1,X-r*2|0);i<Math.min(G-1,X+r*2);i++)a[j*G+i]-=f*Math.exp(-((i-X)**2+(j-Y)**2)/(r*r))};
+const no=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+c.addEventListener('pointerdown',e=>{[ux,uy]=no(e);gota(ux,uy,3.6,3.4)});c.addEventListener('pointermove',e=>{const[X,Y]=no(e),d=Math.hypot((X-ux)*G,(Y-uy)*K);if(d>1.5){const n=Math.min(16,Math.ceil(d/3));for(let i=1;i<=n;i++)gota(ux+(X-ux)*i/n,uy+(Y-uy)*i/n,.5,2.4);ux=X;uy=Y}});
+I.onload=()=>{const ro=new ResizeObserver(mede);ro.observe(c);mede();vivo(c,t=>{if(!a)return;if(!calmo&&t>pro){gota(pro?.1+Math.random()*.8:.62,pro?.08+Math.random()*.6:.25,pro?2:3.4,3.2);pro=t+3400}
+for(let j=1;j<K-1;j++)for(let i=j*G+1,e=i+G-2;i<e;i++)b[i]=((a[i-1]+a[i+1]+a[i-G]+a[i+G])*.5-b[i])*.982;[a,b]=[b,a];
+const T=calmo?0:t/1000,B=base.data,sy=new Float32Array(W);for(let X=0;X<W;X++)sy[X]=Math.cos(X*.03-T*.9)*1.1;
+for(let Y=0,o=0;Y<H;Y++){const gy=Math.min(K-2,Math.max(1,Y>>1))*G,sx=Math.sin(Y*.034+T)*1.1;for(let X=0;X<W;X++,o+=4){const k=gy+Math.min(G-2,Math.max(1,X>>1)),dx=a[k-1]-a[k+1],dy=a[k-G]-a[k+G];let u=X+dx*16+sx|0,v=Y+dy*16+sy[X]|0;u=u<0?0:u>=W?W-1:u;v=v<0?0:v>=H?H-1:v;const q=(v*W+u)*4,l=(dx+dy)*46;dst[o]=B[q]+l;dst[o+1]=B[q+1]+l;dst[o+2]=B[q+2]+l;dst[o+3]=255}}x.putImageData(sai,0,0)})};I.src=IMG.agua};
 if(!gl)plano();else{
 const V='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}',F=`precision highp float;uniform vec2 R,C,S;uniform float T,A,L;uniform sampler2D P,H;
 vec2 rot(vec2 p){float c=cos(A),s=sin(A);return vec2(c*p.x+s*p.y,-s*p.x+c*p.y);}
@@ -198,7 +211,7 @@ vivo(cv,t=>{if(!calmo&&t>pro){if(pro)gota(.1+Math.random()*.8,.08+Math.random()*
 passo();for(let j=1;j<GH-1;j++)for(let i=1;i<GW-1;i++){const k=j*GW+i,o=k*4;px[o]=Math.max(0,Math.min(255,128+(a[k-1]-a[k+1])*105));px[o+1]=Math.max(0,Math.min(255,128+(a[k-GW]-a[k+GW])*105))}
 for(let i=0;i<GW;i++)for(const k of[i,(GH-1)*GW+i])px[k*4]=px[k*4+1]=128;for(let j=0;j<GH;j++)for(const k of[j*GW,j*GW+GW-1])px[k*4]=px[k*4+1]=128;
 gl.activeTexture(gl.TEXTURE1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,GW,GH,0,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.uniform1f(U('T'),calmo?0:t/1000);gl.drawArrays(gl.TRIANGLES,0,3)});
-cv.addEventListener('webglcontextlost',plano)}}
+cv.addEventListener('webglcontextlost',plano);if(gl.isContextLost()||!gl.getProgramParameter(gl.getParameter(gl.CURRENT_PROGRAM),gl.LINK_STATUS))plano()}}
 
 /* 2. O bilhete se escreve: vermelho guarda a ordem do traço, verde guarda a tinta */
 {const cv=$('letra'),x=cv.getContext('2d'),W=cv.width,H=cv.height,im=new Image();let D,O,t0=0,id=0;
